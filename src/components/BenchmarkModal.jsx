@@ -33,7 +33,7 @@ export default function BenchmarkModal({ open, onClose, currentTranscript = "" }
       <div
         role="dialog"
         aria-label="Model benchmark and WER calculator"
-        className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-slate-200 bg-white p-6 shadow-xl dark:border-slate-800 dark:bg-slate-900"
+        className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-[#1a2f27]/15 bg-[#faf8f2] p-6 shadow-xl dark:border-[#e5a93c]/15 dark:bg-[#0f1b16]"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mb-4 flex items-start justify-between gap-4">

@@ -18,7 +18,7 @@ export default function HistoryDrawer({
       <div
         role="dialog"
         aria-label="Transcript history"
-        className="flex h-full w-full max-w-md flex-col border-l border-slate-200 bg-white shadow-xl dark:border-slate-800 dark:bg-slate-900"
+        className="flex h-full w-full max-w-md flex-col border-l border-[#1a2f27]/15 bg-[#faf8f2] shadow-xl dark:border-[#e5a93c]/15 dark:bg-[#0f1b16]"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4 dark:border-slate-800">

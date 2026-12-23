@@ -11,8 +11,8 @@ import {
 function StatusBadge({ health, loading }) {
   if (loading) {
     return (
-      <span className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-medium text-slate-600 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300">
-        <span className="h-2 w-2 animate-pulse rounded-full bg-slate-400" />
+      <span className="inline-flex items-center gap-2 rounded-full border border-[#1a2f27]/12 bg-white px-3 py-1 text-xs font-medium text-[#4f655b] dark:border-white/10 dark:bg-[#14241e] dark:text-[#b4c8be]">
+        <span className="h-2 w-2 animate-pulse rounded-full bg-[#e5a93c]" />
         Checking API
       </span>
     );
@@ -20,8 +20,8 @@ function StatusBadge({ health, loading }) {
 
   if (!health) {
     return (
-      <span className="inline-flex items-center gap-2 rounded-full border border-amber-300/60 bg-amber-50 px-3 py-1 text-xs font-medium text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300">
-        <span className="h-2 w-2 rounded-full bg-amber-500" />
+      <span className="inline-flex items-center gap-2 rounded-full border border-[#e5a93c]/40 bg-[#e5a93c]/12 px-3 py-1 text-xs font-medium text-[#8a4f06] dark:text-[#f0bc5e]">
+        <span className="h-2 w-2 rounded-full bg-[#e5a93c]" />
         API Offline
       </span>
     );
@@ -29,8 +29,8 @@ function StatusBadge({ health, loading }) {
 
   if (!health.groq_configured) {
     return (
-      <span className="inline-flex items-center gap-2 rounded-full border border-amber-300/60 bg-amber-50 px-3 py-1 text-xs font-medium text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300">
-        <span className="h-2 w-2 rounded-full bg-amber-500" />
+      <span className="inline-flex items-center gap-2 rounded-full border border-[#e5a93c]/40 bg-[#e5a93c]/12 px-3 py-1 text-xs font-medium text-[#8a4f06] dark:text-[#f0bc5e]">
+        <span className="h-2 w-2 rounded-full bg-[#e5a93c]" />
         Set GROQ_API_KEY
       </span>
     );
@@ -41,8 +41,8 @@ function StatusBadge({ health, loading }) {
     : "Whisper Ready";
 
   return (
-    <span className="inline-flex items-center gap-2 rounded-full border border-emerald-300/60 bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-800 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300">
-      <span className="h-2 w-2 rounded-full bg-emerald-500" />
+    <span className="inline-flex items-center gap-2 rounded-full border border-[#2fb886]/35 bg-[#2fb886]/12 px-3 py-1 text-xs font-semibold text-[#146548] dark:border-[#2fb886]/35 dark:bg-[#2fb886]/15 dark:text-[#5fd3a7]">
+      <span className="h-2 w-2 rounded-full bg-[#2fb886]" />
       {label}
     </span>
   );
@@ -74,18 +74,18 @@ export default function Header({
   ];
 
   return (
-    <header className="relative border-b border-slate-200 pb-5 dark:border-slate-800">
+    <header className="relative pb-2">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-900 text-white dark:bg-white dark:text-slate-950">
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#16362b] text-[#f0bc5e] shadow-sm dark:bg-[#e5a93c] dark:text-[#0b1511]">
             <AudioLines className="h-5 w-5" />
           </div>
           <div>
-            <h1 className="text-lg font-semibold tracking-tight text-slate-900 dark:text-white">
+            <h1 className="text-lg font-bold tracking-tight text-[#12241d] dark:text-[#f4f1ea]">
               Caption Craft
             </h1>
-            <p className="text-sm text-slate-500 dark:text-slate-400">
-              Hybrid Speech Recognition &amp; Transcript Intelligence
+            <p className="text-xs font-medium text-[#566d62] dark:text-[#8ea99c]">
+              Speech Recognition Studio · v3.1
             </p>
           </div>
         </div>
@@ -97,12 +97,12 @@ export default function Header({
             type="button"
             onClick={onOpenHistory}
             title="Transcript history"
-            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-700 transition hover:bg-slate-100 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+            className="cc-btn-secondary h-8 py-0"
           >
             <History className="h-3.5 w-3.5" />
             <span className="hidden sm:inline">History</span>
             {historyCount > 0 && (
-              <span className="rounded-full bg-slate-200 px-1.5 text-[10px] font-semibold text-slate-700 dark:bg-slate-700 dark:text-slate-100">
+              <span className="rounded-full bg-[#e5a93c]/25 px-1.5 text-[10px] font-bold text-[#7c4704] dark:bg-[#e5a93c]/25 dark:text-[#f0bc5e]">
                 {historyCount}
               </span>
             )}
@@ -112,7 +112,7 @@ export default function Header({
             type="button"
             onClick={onOpenBenchmark}
             title="Architecture & WER/CER benchmark tool"
-            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-700 transition hover:bg-slate-100 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+            className="cc-btn-secondary h-8 py-0"
           >
             <BarChart3 className="h-3.5 w-3.5" />
             <span className="hidden sm:inline">Benchmark</span>
@@ -123,10 +123,10 @@ export default function Header({
             onClick={() => setShowSettings((v) => !v)}
             title="Model settings"
             aria-expanded={showSettings}
-            className={`inline-flex h-8 w-8 items-center justify-center rounded-lg border transition ${
+            className={`inline-flex h-8 w-8 items-center justify-center rounded-xl border transition ${
               showSettings
-                ? "border-blue-500 bg-blue-50 text-blue-700 dark:bg-blue-500/15 dark:text-blue-300"
-                : "border-slate-200 bg-white text-slate-700 hover:bg-slate-100 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+                ? "border-[#e5a93c] bg-[#e5a93c]/18 text-[#8a4f06] dark:text-[#f0bc5e]"
+                : "border-[#1a2f27]/15 bg-white text-[#1d322a] hover:border-[#a9630c]/40 dark:border-white/12 dark:bg-[#14241e] dark:text-[#ece8df] dark:hover:border-[#e5a93c]/40"
             }`}
           >
             <Settings2 className="h-4 w-4" />
@@ -136,7 +136,7 @@ export default function Header({
             type="button"
             onClick={onToggleTheme}
             aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
-            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 transition hover:bg-slate-100 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-[#1a2f27]/15 bg-white text-[#1d322a] transition hover:border-[#a9630c]/40 dark:border-white/12 dark:bg-[#14241e] dark:text-[#ece8df] dark:hover:border-[#e5a93c]/40"
           >
             {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
           </button>
@@ -144,11 +144,11 @@ export default function Header({
       </div>
 
       {showSettings && (
-        <div className="mt-4 grid gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:grid-cols-2 dark:border-slate-800 dark:bg-slate-900">
+        <div className="cc-card mt-4 grid gap-3 p-4 sm:grid-cols-2">
           <div>
             <label
               htmlFor="whisper-model-select"
-              className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300"
+              className="mb-1 block text-xs font-semibold text-[#3f564b] dark:text-[#b4c8be]"
             >
               Speech Model (Groq Whisper)
             </label>
@@ -156,7 +156,7 @@ export default function Header({
               id="whisper-model-select"
               value={whisperModel}
               onChange={(e) => onWhisperModelChange(e.target.value)}
-              className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-sm text-slate-800 outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+              className="cc-input w-full px-3 py-1.5 text-sm"
             >
               {whisperOptions.map((m) => (
                 <option key={m} value={m}>
@@ -168,7 +168,7 @@ export default function Header({
           <div>
             <label
               htmlFor="llm-model-select"
-              className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300"
+              className="mb-1 block text-xs font-semibold text-[#3f564b] dark:text-[#b4c8be]"
             >
               Analysis &amp; Q&amp;A Model (Groq LLM)
             </label>
@@ -176,7 +176,7 @@ export default function Header({
               id="llm-model-select"
               value={llmModel}
               onChange={(e) => onLlmModelChange(e.target.value)}
-              className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-sm text-slate-800 outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+              className="cc-input w-full px-3 py-1.5 text-sm"
             >
               {llmOptions.map((m) => (
                 <option key={m} value={m}>

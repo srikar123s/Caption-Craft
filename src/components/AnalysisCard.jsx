@@ -3,18 +3,18 @@ import { buildAnalysisMarkdown, downloadTextFile } from "../utils/formatters";
 
 function ListBlock({ title, items, emptyText }) {
   return (
-    <div className="rounded-xl border border-slate-200 bg-slate-50/80 p-4 dark:border-slate-800 dark:bg-slate-950/70">
-      <h3 className="mb-2 text-sm font-semibold text-slate-900 dark:text-white">
+    <div className="cc-subcard p-4">
+      <h3 className="mb-2 text-sm font-semibold text-[#12241d] dark:text-[#f4f1ea]">
         {title}
       </h3>
       {items?.length > 0 ? (
-        <ul className="list-disc space-y-1 pl-4 text-sm text-slate-700 dark:text-slate-300">
+        <ul className="list-disc space-y-1 pl-4 text-sm text-[#384d43] dark:text-[#c7d6ce]">
           {items.map((item, idx) => (
             <li key={`${title}-${idx}`}>{item}</li>
           ))}
         </ul>
       ) : (
-        <p className="text-sm text-slate-400 dark:text-slate-500">{emptyText}</p>
+        <p className="text-sm text-[#768e82] dark:text-[#667d72]">{emptyText}</p>
       )}
     </div>
   );
@@ -32,13 +32,13 @@ export default function AnalysisCard({
     (analysis?.people?.length || 0) + (analysis?.organizations?.length || 0);
 
   return (
-    <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+    <section className="cc-card p-5 sm:p-6">
       <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="text-base font-semibold text-slate-900 dark:text-white">
+          <h2 className="text-base font-semibold text-[#12241d] dark:text-[#f4f1ea]">
             3. AI Transcript Intelligence
           </h2>
-          <p className="mt-0.5 text-sm text-slate-500 dark:text-slate-400">
+          <p className="mt-0.5 text-sm text-[#4f655b] dark:text-[#98b0a5]">
             Extract structured summary, decisions, action items, and entities.
           </p>
         </div>
@@ -55,7 +55,7 @@ export default function AnalysisCard({
                     "text/markdown;charset=utf-8"
                   )
                 }
-                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+                className="cc-btn-secondary"
               >
                 <Download className="h-3.5 w-3.5" />
                 .md
@@ -69,7 +69,7 @@ export default function AnalysisCard({
                     "application/json;charset=utf-8"
                   )
                 }
-                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+                className="cc-btn-secondary"
               >
                 <Download className="h-3.5 w-3.5" />
                 .json
@@ -81,7 +81,7 @@ export default function AnalysisCard({
             type="button"
             onClick={onAnalyze}
             disabled={analyzing}
-            className="inline-flex items-center gap-2 rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-blue-600 dark:hover:bg-blue-500"
+            className="cc-btn-primary"
           >
             {analyzing ? (
               <Loader2 className="h-4 w-4 animate-spin" />
@@ -152,9 +152,9 @@ export default function AnalysisCard({
           </div>
 
           <div>
-            <div className="h-2 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
+            <div className="h-2 overflow-hidden rounded-full bg-[#1a2f27]/10 dark:bg-white/10">
               <div
-                className="h-full rounded-full bg-blue-600 transition-all duration-500 dark:bg-blue-500"
+                className="h-full rounded-full bg-gradient-to-r from-[#2fb886] to-[#e5a93c] transition-all duration-500"
                 style={{ width: `${score}%` }}
               />
             </div>

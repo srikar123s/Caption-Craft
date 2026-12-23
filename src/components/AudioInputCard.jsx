@@ -187,15 +187,15 @@ export default function AudioInputCard({
     Boolean(window.SpeechRecognition || window.webkitSpeechRecognition);
 
   return (
-    <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+    <section id="workspace-upload" className="cc-card p-5 sm:p-6">
       <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="text-base font-semibold text-slate-900 dark:text-white">
+          <h2 className="text-base font-semibold text-[#12241d] dark:text-[#f4f1ea]">
             1. Upload or Record Audio
           </h2>
-          <p className="mt-0.5 text-sm text-slate-500 dark:text-slate-400">
+          <p className="mt-0.5 text-sm text-[#4f655b] dark:text-[#98b0a5]">
             WAV, MP3, M4A, FLAC, OGG, or WebM · supports up to{" "}
-            <strong className="font-medium text-slate-700 dark:text-slate-200">
+            <strong className="font-semibold text-[#16362b] dark:text-[#f0bc5e]">
               50 MB
             </strong>{" "}
             (files &gt;4 MB are auto-chunked in your browser).
@@ -209,7 +209,7 @@ export default function AudioInputCard({
           id="language-select"
           value={language}
           onChange={(e) => onLanguageChange(e.target.value)}
-          className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-sm text-slate-800 outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+          className="cc-input px-3 py-1.5 text-sm"
         >
           {LANGUAGES.map((item) => (
             <option key={item.code} value={item.code}>
@@ -246,10 +246,10 @@ export default function AudioInputCard({
           setDragOver(false);
           validateAndPick(e.dataTransfer.files?.[0]);
         }}
-        className={`flex cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed px-4 py-8 text-center transition ${
+        className={`flex cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed px-4 py-9 text-center transition ${
           dragOver
-            ? "border-blue-500 bg-blue-50 dark:bg-blue-500/10"
-            : "border-slate-300 bg-slate-50/70 hover:border-slate-400 dark:border-slate-700 dark:bg-slate-950/60 dark:hover:border-slate-600"
+            ? "border-[#e5a93c] bg-[#e5a93c]/10"
+            : "border-[#1a2f27]/20 bg-[#f7f4ec]/70 hover:border-[#a9630c]/50 dark:border-white/15 dark:bg-[#08100d]/60 dark:hover:border-[#e5a93c]/45"
         }`}
       >
         <input
@@ -259,12 +259,14 @@ export default function AudioInputCard({
           className="hidden"
           onChange={(e) => validateAndPick(e.target.files?.[0])}
         />
-        <Upload className="mb-2 h-6 w-6 text-slate-500 dark:text-slate-400" />
-        <p className="text-sm font-medium text-slate-800 dark:text-slate-100">
+        <div className="mb-2.5 flex h-11 w-11 items-center justify-center rounded-full bg-[#e5a93c]/15 text-[#a9630c] dark:text-[#f0bc5e]">
+          <Upload className="h-5 w-5" />
+        </div>
+        <p className="text-sm font-medium text-[#12241d] dark:text-[#f4f1ea]">
           Drop an audio file here, or{" "}
-          <span className="text-blue-600 underline dark:text-blue-400">browse</span>
+          <span className="text-[#a9630c] underline dark:text-[#f0bc5e]">browse</span>
         </p>
-        <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+        <p className="mt-1 text-xs text-[#587065] dark:text-[#88a497]">
           Up to 50 MB · auto-resampled to 16 kHz mono WAV when chunked
         </p>
       </div>
@@ -273,10 +275,10 @@ export default function AudioInputCard({
         <button
           type="button"
           onClick={toggleRecording}
-          className={`inline-flex items-center gap-2 rounded-lg border px-4 py-2 text-sm font-medium transition ${
+          className={`inline-flex items-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-semibold transition ${
             recording
               ? "border-rose-400 bg-rose-50 text-rose-700 dark:border-rose-500/50 dark:bg-rose-500/15 dark:text-rose-300"
-              : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+              : "border-[#1a2f27]/15 bg-white text-[#1d322a] hover:border-[#a9630c]/40 dark:border-white/12 dark:bg-[#14241e] dark:text-[#ece8df] dark:hover:border-[#e5a93c]/40"
           }`}
         >
           {recording ? <Square className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
@@ -284,13 +286,13 @@ export default function AudioInputCard({
         </button>
 
         {speechSupported && (
-          <label className="inline-flex cursor-pointer items-center gap-1.5 text-xs text-slate-600 dark:text-slate-400">
+          <label className="inline-flex cursor-pointer items-center gap-1.5 text-xs text-[#4f655b] dark:text-[#98b0a5]">
             <input
               type="checkbox"
               checked={liveCaptionsEnabled}
               onChange={(e) => setLiveCaptionsEnabled(e.target.checked)}
               disabled={recording}
-              className="rounded border-slate-300 accent-blue-600"
+              className="rounded accent-[#2fb886]"
             />
             Live preview captions
           </label>
@@ -307,7 +309,7 @@ export default function AudioInputCard({
           type="button"
           onClick={onTranscribe}
           disabled={!file || transcribing || recording}
-          className="inline-flex flex-1 items-center justify-center gap-2 rounded-lg bg-slate-900 px-5 py-2 text-sm font-medium text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-blue-600 dark:hover:bg-blue-500"
+          className="cc-btn-primary flex-1"
         >
           {transcribing && <Loader2 className="h-4 w-4 animate-spin" />}
           {transcribing ? progress?.label || "Transcribing..." : "Transcribe Audio"}
@@ -316,9 +318,9 @@ export default function AudioInputCard({
 
       {transcribing && progress && (
         <div className="mt-3">
-          <div className="h-2 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
+          <div className="h-2 overflow-hidden rounded-full bg-[#1a2f27]/10 dark:bg-white/10">
             <div
-              className="h-full rounded-full bg-blue-600 transition-all duration-300 dark:bg-blue-500"
+              className="h-full rounded-full bg-gradient-to-r from-[#2fb886] to-[#e5a93c] transition-all duration-300"
               style={{ width: `${Math.max(5, Math.min(100, progress.percent || 10))}%` }}
             />
           </div>
@@ -326,23 +328,23 @@ export default function AudioInputCard({
       )}
 
       {recording && liveCaptionsEnabled && (
-        <div className="mt-4 rounded-xl border border-blue-200 bg-blue-50/70 p-3 text-sm dark:border-blue-500/30 dark:bg-blue-500/10">
-          <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-blue-700 dark:text-blue-300">
+        <div className="mt-4 rounded-xl border border-[#2fb886]/35 bg-[#2fb886]/10 p-3 text-sm">
+          <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-[#146548] dark:text-[#5fd3a7]">
             Live Caption Preview
           </p>
-          <p className="text-slate-800 dark:text-slate-100">
+          <p className="text-[#12241d] dark:text-[#f4f1ea]">
             {liveCaptionText || "Listening... start speaking."}
           </p>
         </div>
       )}
 
       {file && previewUrl && (
-        <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-950">
+        <div className="cc-subcard mt-4 p-3">
           <div className="mb-2 flex items-center justify-between gap-2 text-xs">
-            <span className="truncate font-medium text-slate-800 dark:text-slate-200">
+            <span className="truncate font-semibold text-[#12241d] dark:text-[#f4f1ea]">
               {file.name}
             </span>
-            <span className="shrink-0 text-slate-500 dark:text-slate-400">
+            <span className="shrink-0 text-[#587065] dark:text-[#8ea99c]">
               {formatBytes(file.size)}
               {file.size > 4 * 1024 * 1024 ? " · will auto-chunk" : ""}
             </span>

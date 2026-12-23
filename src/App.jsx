@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import Header from "./components/Header.jsx";
+import ProjectHero from "./components/ProjectHero.jsx";
 import AudioInputCard from "./components/AudioInputCard.jsx";
 import TranscriptCard from "./components/TranscriptCard.jsx";
 import AnalysisCard from "./components/AnalysisCard.jsx";
@@ -289,7 +290,7 @@ export default function App() {
 
   return (
     <div className="min-h-screen">
-      <main className="mx-auto max-w-4xl px-4 py-8 sm:px-6">
+      <main className="mx-auto max-w-5xl px-4 py-7 sm:px-6">
         <Header
           health={health}
           healthLoading={healthLoading}
@@ -304,7 +305,16 @@ export default function App() {
           onOpenBenchmark={() => setBenchmarkOpen(true)}
         />
 
-        <div className="mt-6 space-y-5">
+        <div className="mt-6 space-y-6">
+          <ProjectHero
+            onStartClick={() =>
+              document
+                .getElementById("workspace-upload")
+                ?.scrollIntoView({ behavior: "smooth" })
+            }
+            onOpenBenchmark={() => setBenchmarkOpen(true)}
+          />
+
           <AudioInputCard
             file={file}
             language={language}
@@ -362,8 +372,8 @@ export default function App() {
           )}
         </div>
 
-        <footer className="mt-8 text-center text-xs text-slate-400 dark:text-slate-500">
-          Caption Craft v3.1 · React + Vite + FastAPI · Deployable on Vercel Hobby
+        <footer className="mt-10 border-t border-[#1a2f27]/10 pt-5 text-center text-xs text-[#5d7569] dark:border-white/8 dark:text-[#7f9a8d]">
+          Caption Craft v3.1 · React + Vite + FastAPI · Obsidian Forest Edition · Deployable on Vercel Hobby
         </footer>
       </main>
 

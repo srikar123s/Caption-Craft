@@ -20,7 +20,7 @@ function AnswerWithCitations({ text, onCitationClick }) {
               key={idx}
               type="button"
               onClick={() => onCitationClick(chunkId)}
-              className="mx-0.5 inline-flex items-center rounded bg-blue-600/15 px-1.5 py-0.5 text-xs font-semibold text-blue-700 hover:bg-blue-600/25 dark:bg-blue-400/20 dark:text-blue-300"
+              className="mx-0.5 inline-flex items-center rounded bg-[#e5a93c]/20 px-1.5 py-0.5 text-xs font-semibold text-[#8a4f06] hover:bg-[#e5a93c]/30 dark:text-[#f0bc5e]"
             >
               Chunk {chunkId}
             </button>
@@ -56,13 +56,13 @@ export default function AskTranscriptCard({
   }
 
   return (
-    <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+    <section className="cc-card p-5 sm:p-6">
       <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
         <div>
-          <h2 className="text-base font-semibold text-slate-900 dark:text-white">
+          <h2 className="text-base font-semibold text-[#12241d] dark:text-[#f4f1ea]">
             4. Ask Your Transcript
           </h2>
-          <p className="mt-0.5 text-sm text-slate-500 dark:text-slate-400">
+          <p className="mt-0.5 text-sm text-[#4f655b] dark:text-[#98b0a5]">
             Multi-turn chat grounded in retrieved BM25 transcript chunks.
           </p>
         </div>
@@ -88,7 +88,7 @@ export default function AskTranscriptCard({
             key={sample}
             type="button"
             onClick={() => onQuestionChange(sample)}
-            className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs text-slate-600 transition hover:border-blue-400 hover:text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-300 dark:hover:border-blue-500"
+            className="rounded-full border border-[#1a2f27]/15 bg-[#f7f4ec] px-3 py-1 text-xs font-medium text-[#364d42] transition hover:border-[#a9630c]/50 hover:text-[#12241d] dark:border-white/12 dark:bg-[#08100d] dark:text-[#b4c8be] dark:hover:border-[#e5a93c]/50"
           >
             {sample}
           </button>
@@ -102,8 +102,8 @@ export default function AskTranscriptCard({
               key={idx}
               className={`rounded-xl border p-3.5 ${
                 msg.role === "user"
-                  ? "ml-6 border-slate-200 bg-slate-50 dark:border-slate-700 dark:bg-slate-800/80"
-                  : "mr-6 border-blue-200 bg-blue-50/70 dark:border-blue-500/30 dark:bg-blue-500/10"
+                  ? "ml-6 border-[#1a2f27]/12 bg-[#f7f4ec] dark:border-white/10 dark:bg-[#14241e]"
+                  : "mr-6 border-[#2fb886]/30 bg-[#2fb886]/10"
               }`}
             >
               <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
@@ -130,12 +130,12 @@ export default function AskTranscriptCard({
           value={question}
           onChange={(e) => onQuestionChange(e.target.value)}
           placeholder="Ask a question or follow-up grounded in the transcript..."
-          className="min-w-[220px] flex-1 rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2 text-sm text-slate-900 outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+          className="cc-input min-w-[220px] flex-1 px-3.5 py-2 text-sm"
         />
         <button
           type="submit"
           disabled={asking || !question.trim()}
-          className="inline-flex items-center gap-2 rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-blue-600 dark:hover:bg-blue-500"
+          className="cc-btn-primary py-2"
         >
           {asking ? (
             <Loader2 className="h-4 w-4 animate-spin" />
@@ -179,11 +179,11 @@ export default function AskTranscriptCard({
                     key={src.chunk_id}
                     className={`rounded-lg border p-3 text-xs transition ${
                       active
-                        ? "border-blue-500 bg-blue-50 dark:border-blue-400 dark:bg-blue-500/15"
-                        : "border-slate-200 bg-slate-50 dark:border-slate-800 dark:bg-slate-950"
+                        ? "border-[#e5a93c] bg-[#e5a93c]/15"
+                        : "border-[#1a2f27]/10 bg-[#f7f4ec]/80 dark:border-white/8 dark:bg-[#08100d]/70"
                     }`}
                   >
-                    <div className="mb-1 flex items-center justify-between font-medium text-blue-600 dark:text-blue-400">
+                    <div className="mb-1 flex items-center justify-between font-medium text-[#a9630c] dark:text-[#f0bc5e]">
                       <span>Transcript Chunk {src.chunk_id}</span>
                       <span>BM25: {src.score}</span>
                     </div>

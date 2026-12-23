@@ -18,7 +18,10 @@ from fastapi import FastAPI, File, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
-from model_service import get_model_info, load_model, predict_audio_bytes
+try:
+    from legacy.model_service import get_model_info, load_model, predict_audio_bytes
+except ModuleNotFoundError:
+    from model_service import get_model_info, load_model, predict_audio_bytes
 
 MAX_UPLOAD_BYTES = int(os.getenv("MAX_UPLOAD_BYTES", str(25 * 1024 * 1024)))
 

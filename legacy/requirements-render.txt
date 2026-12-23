@@ -1,0 +1,9 @@
+# CPU-only lightweight dependencies for deploying the BiLSTM API on Render
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch
+torchaudio
+soundfile
+numpy
+fastapi>=0.115.0
+uvicorn>=0.30.0
+python-multipart>=0.0.12

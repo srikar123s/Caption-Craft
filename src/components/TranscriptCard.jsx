@@ -76,29 +76,29 @@ export default function TranscriptCard({
   }
 
   return (
-    <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+    <section className="cc-card p-5 sm:p-6">
       <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="text-base font-semibold text-slate-900 dark:text-white">
+          <h2 className="text-base font-semibold text-[#12241d] dark:text-[#f4f1ea]">
             2. Final Transcript
           </h2>
           <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
-            <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 font-medium text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300">
+            <span className="rounded-full bg-[#2fb886]/15 px-2.5 py-0.5 font-semibold text-[#146548] dark:text-[#5fd3a7]">
               {meta?.mode === "hybrid-bilstm-whisper"
                 ? "Hybrid BiLSTM + Whisper"
                 : "Groq Whisper"}
             </span>
-            <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+            <span className="rounded-full bg-[#1a2f27]/8 px-2.5 py-0.5 text-[#3f564b] dark:bg-white/10 dark:text-[#b4c8be]">
               {meta?.language || "en"}
             </span>
-            <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+            <span className="rounded-full bg-[#1a2f27]/8 px-2.5 py-0.5 text-[#3f564b] dark:bg-white/10 dark:text-[#b4c8be]">
               {meta?.processing_time_sec ?? 0}s
             </span>
-            <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+            <span className="rounded-full bg-[#1a2f27]/8 px-2.5 py-0.5 text-[#3f564b] dark:bg-white/10 dark:text-[#b4c8be]">
               {wordCount} words
             </span>
             {meta?.chunks_processed > 1 && (
-              <span className="rounded-full bg-blue-50 px-2.5 py-0.5 text-blue-700 dark:bg-blue-500/10 dark:text-blue-300">
+              <span className="rounded-full bg-[#e5a93c]/20 px-2.5 py-0.5 font-semibold text-[#8a4f06] dark:text-[#f0bc5e]">
                 {meta.chunks_processed} chunks merged
               </span>
             )}
@@ -106,24 +106,14 @@ export default function TranscriptCard({
         </div>
 
         <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            onClick={handleCopy}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
-          >
-            {copied ? (
-              <Check className="h-3.5 w-3.5 text-emerald-500" />
-            ) : (
-              <Copy className="h-3.5 w-3.5" />
-            )}
+          <button type="button" onClick={handleCopy} className="cc-btn-secondary py-1.5">
+            {copied ? <Check className="h-3.5 w-3.5 text-[#2fb886]" /> : <Copy className="h-3.5 w-3.5" />}
             {copied ? "Copied" : "Copy"}
           </button>
           <button
             type="button"
-            onClick={() =>
-              downloadTextFile("caption_craft_transcription.txt", transcript)
-            }
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+            onClick={() => downloadTextFile("caption_craft_transcription.txt", transcript)}
+            className="cc-btn-secondary py-1.5"
           >
             <FileText className="h-3.5 w-3.5" />
             .txt
@@ -139,7 +129,7 @@ export default function TranscriptCard({
                     "application/x-subrip;charset=utf-8"
                   )
                 }
-                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+                className="cc-btn-secondary py-1.5"
               >
                 <Download className="h-3.5 w-3.5" />
                 .srt
@@ -153,7 +143,7 @@ export default function TranscriptCard({
                     "text/vtt;charset=utf-8"
                   )
                 }
-                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+                className="cc-btn-secondary py-1.5"
               >
                 <Download className="h-3.5 w-3.5" />
                 .vtt
@@ -164,14 +154,14 @@ export default function TranscriptCard({
       </div>
 
       {/* Search bar */}
-      <div className="mb-3 flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 dark:border-slate-800 dark:bg-slate-950">
-        <Search className="h-4 w-4 text-slate-400" />
+      <div className="cc-input mb-3 flex items-center gap-2 px-3 py-1.5">
+        <Search className="h-4 w-4 text-[#6d8579]" />
         <input
           type="text"
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
           placeholder="Search inside transcript..."
-          className="w-full bg-transparent text-sm text-slate-800 outline-none placeholder:text-slate-400 dark:text-slate-100"
+          className="w-full bg-transparent text-sm text-[#12241d] outline-none placeholder:text-[#6d8579] dark:text-[#f4f1ea]"
         />
         {searchQuery && (
           <>
@@ -231,11 +221,11 @@ export default function TranscriptCard({
                     onClick={() => onSeekAudio?.(seg.start)}
                     className={`flex w-full items-start gap-2 rounded-lg border px-3 py-2 text-left text-xs transition ${
                       isActive
-                        ? "border-blue-500 bg-blue-50 dark:border-blue-500/70 dark:bg-blue-500/15"
-                        : "border-slate-200 bg-slate-50 hover:border-slate-300 dark:border-slate-800 dark:bg-slate-950 dark:hover:border-slate-700"
+                        ? "border-[#e5a93c] bg-[#e5a93c]/15"
+                        : "border-[#1a2f27]/10 bg-[#f7f4ec]/80 hover:border-[#a9630c]/35 dark:border-white/8 dark:bg-[#08100d]/70 dark:hover:border-[#e5a93c]/35"
                     } ${canSeek ? "cursor-pointer" : "cursor-default"}`}
                   >
-                    <span className="inline-flex shrink-0 items-center gap-1 font-mono font-semibold text-blue-600 dark:text-blue-400">
+                    <span className="inline-flex shrink-0 items-center gap-1 font-mono font-semibold text-[#a9630c] dark:text-[#f0bc5e]">
                       {canSeek && <Play className="h-3 w-3" />}
                       [{formatShortTime(seg.start)} → {formatShortTime(seg.end)}]
                     </span>

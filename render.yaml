@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: caption-craft-bilstm
+    runtime: python
+    plan: free
+    buildCommand: pip install -r legacy/requirements-render.txt
+    startCommand: uvicorn legacy.app:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.11.9"
+      - key: CORS_ORIGINS
+        value: "*"

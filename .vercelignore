@@ -13,3 +13,4 @@ whisper-tiny.en
 *.pptx
 PROJECT_DOCUMENTATION.md
 VERCEL_DEPLOYMENT.md
+render.yaml
