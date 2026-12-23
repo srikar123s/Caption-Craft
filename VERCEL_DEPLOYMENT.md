@@ -10,7 +10,7 @@ Caption Craft is now a **React + Vite + Tailwind CSS + FastAPI** application rea
 4. Add **Environment Variables**:
    - **Required:** `GROQ_API_KEY`
    - **Optional:** `CUSTOM_ASR_URL` (URL of a separately hosted `legacy/app.py` BiLSTM server to enable hybrid fusion)
-   - **Optional:** `GROQ_WHISPER_MODEL` (default: `whisper-large-v3-turbo`), `GROQ_LLM_MODEL` (default: `llama-3.3-70b-versatile`), `CORS_ORIGINS`
+   - **Optional:** `GROQ_WHISPER_MODEL` (default: `whisper-large-v3-turbo`), `GROQ_LLM_MODEL` (default: `openai/gpt-oss-120b`), `CORS_ORIGINS`
 5. Click **Deploy**.
 
 ## Vercel Limits to Know

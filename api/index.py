@@ -32,7 +32,7 @@ from pydantic import BaseModel, Field
 # =========================================================
 
 WHISPER_MODEL = os.getenv("GROQ_WHISPER_MODEL", "whisper-large-v3-turbo")
-LLM_MODEL = os.getenv("GROQ_LLM_MODEL", "llama-3.3-70b-versatile")
+LLM_MODEL = os.getenv("GROQ_LLM_MODEL", "openai/gpt-oss-120b")
 CUSTOM_ASR_URL = os.getenv("CUSTOM_ASR_URL", "").strip().rstrip("/")
 
 # Vercel Serverless Functions enforce a 4.5 MB request body limit.

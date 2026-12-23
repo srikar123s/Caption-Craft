@@ -9,7 +9,7 @@ The original local PyTorch BiLSTM + Whisper + Streamlit implementation is preser
 ## Features
 
 - **Upload or Record Audio** — Drag-and-drop file upload (`WAV`, `MP3`, `M4A`, `FLAC`, `OGG`, `WebM`, up to `4.5 MB` on Vercel) plus built-in browser microphone recording (`MediaRecorder`).
-- **Cloud Whisper + Optional Hybrid BiLSTM Fusion** — Transcribes via Groq Whisper (`whisper-large-v3-turbo`) with language selection and timestamped segments. When `CUSTOM_ASR_URL` points to a separately hosted `legacy/app.py` BiLSTM server, both outputs are reconciled using Groq `llama-3.3-70b-versatile`.
+- **Cloud Whisper + Optional Hybrid BiLSTM Fusion** — Transcribes via Groq Whisper (`whisper-large-v3-turbo`) with language selection and timestamped segments. When `CUSTOM_ASR_URL` points to a separately hosted `legacy/app.py` BiLSTM server, both outputs are reconciled using Groq `openai/gpt-oss-120b`.
 - **Editable Transcript & Exports** — Edit inline, copy to clipboard, download `.txt`, view timestamped segments, or export `.srt` subtitles.
 - **AI Transcript Intelligence** — Extracts structured summary, key points, decisions, action items (task/owner/deadline), people, organizations, dates, numbers, and a qualitative `0–100` clarity score.
 - **Ask Your Transcript (Grounded RAG Q&A)** — Splits transcripts into overlapping chunks (`700` chars / `100` overlap), ranks top `4` via lightweight **pure-Python BM25** (no PyTorch/ChromaDB required on Vercel), and answers strictly from retrieved context with source chunk inspection.
@@ -26,7 +26,7 @@ Browser (React 19 + Vite + Tailwind CSS)
    ├── POST /api/transcribe  ──► Groq Whisper (whisper-large-v3-turbo)
    │                             + optional CUSTOM_ASR_URL (legacy BiLSTM API)
    │                             + Groq Llama fusion when both return text
-   ├── POST /api/analyze     ──► Groq Llama (llama-3.3-70b-versatile) JSON extraction
+   ├── POST /api/analyze     ──► Groq LLM (openai/gpt-oss-120b) JSON extraction
    └── POST /api/ask         ──► Pure-Python BM25 chunk retrieval (k=4)
                                  + Groq Llama strictly grounded answer
 ```
@@ -134,7 +134,7 @@ uvicorn legacy.app:app --reload --host 127.0.0.1 --port 8000
    - **`GROQ_API_KEY`** *(required)* — enables transcription, analysis, and Q&A.
    - **`CUSTOM_ASR_URL`** *(optional)* — URL of a hosted `legacy/app.py` BiLSTM API (e.g. Render, Railway, or Hugging Face Spaces) to enable hybrid fusion.
    - **`GROQ_WHISPER_MODEL`** *(optional)* — defaults to `whisper-large-v3-turbo`.
-   - **`GROQ_LLM_MODEL`** *(optional)* — defaults to `llama-3.3-70b-versatile`.
+   - **`GROQ_LLM_MODEL`** *(optional)* — defaults to `openai/gpt-oss-120b`.
    - **`CORS_ORIGINS`** *(optional)* — comma-separated allowed origins (defaults to `*`).
 5. Click **Deploy**.
 
