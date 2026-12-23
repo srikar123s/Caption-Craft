@@ -84,7 +84,7 @@ export default function AskTranscriptCard({
             <h3 className="mb-1 text-xs font-semibold uppercase tracking-wide text-blue-700 dark:text-blue-300">
               Grounded Answer
             </h3>
-            <p className="text-sm leading-relaxed text-slate-800 dark:text-slate-100">
+            <p className="whitespace-pre-line text-sm leading-relaxed text-slate-800 dark:text-slate-100">
               {result.answer}
             </p>
           </div>

@@ -566,7 +566,8 @@ If the answer is not supported by the context, say:
 "I couldn't find that information in the transcript."
 
 Do not invent facts. Do not use outside knowledge.
-Keep the answer concise but complete. When useful, cite the transcript chunk number.
+Keep the answer concise, clear, and in plain text (no markdown bold markers like **).
+When useful, cite chunks using standard ASCII brackets like [Chunk 1].
 
 TRANSCRIPT CONTEXT:
 {context}
@@ -581,17 +582,24 @@ USER QUESTION:
             messages=[
                 {
                     "role": "system",
-                    "content": "You answer questions only from retrieved transcript context. Never hallucinate.",
+                    "content": "You answer questions only from retrieved transcript context in plain text. Never hallucinate.",
                 },
                 {"role": "user", "content": prompt},
             ],
             temperature=0,
-            max_tokens=700,
+            max_tokens=2000,
         )
     except Exception as exc:
         raise HTTPException(status_code=502, detail=f"Q&A generation failed: {exc}") from exc
 
     answer = (response.choices[0].message.content or "").strip()
+    answer = (
+        answer.replace("【", "[")
+        .replace("】", "]")
+        .replace("\u202f", " ")
+        .replace("\u00a0", " ")
+        .replace("**", "")
+    )
     return {
         "answer": answer or "I couldn't find that information in the transcript.",
         "sources": sources,
