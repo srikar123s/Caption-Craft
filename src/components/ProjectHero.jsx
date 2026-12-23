@@ -71,10 +71,11 @@ export default function ProjectHero({ onStartClick, onOpenBenchmark }) {
             </h2>
 
             <p className="mt-3 text-sm leading-relaxed text-[#465b51] sm:text-base dark:text-[#a8beb3]">
-              Caption Craft is a serverless speech-to-text workspace built with
-              React, Vite, and FastAPI. Upload up to 50 MB or record live with
-              your mic, export synced subtitles (.srt / .vtt), extract structured
-              meeting notes, and interrogate transcripts with grounded citations.
+              Caption Craft is an English speech-to-text workspace built with
+              React, Vite, and FastAPI. Upload up to 50 MB or record directly
+              from your mic, export synced subtitles (.srt / .vtt), extract
+              structured meeting notes, and interrogate transcripts with
+              grounded citations.
             </p>
           </div>
 

@@ -48,7 +48,6 @@ export default function App() {
   const [llmModel, setLlmModel] = useState("openai/gpt-oss-120b");
 
   const [file, setFile] = useState(null);
-  const [language, setLanguage] = useState("en");
   const [audioTime, setAudioTime] = useState(0);
 
   const [activeId, setActiveId] = useState(null);
@@ -137,7 +136,7 @@ export default function App() {
       const mergedTexts = [];
       const mergedSegments = [];
       let totalTime = 0;
-      let detectedLang = language;
+      const detectedLang = "en";
       let finalMode = "groq-whisper";
 
       for (let i = 0; i < chunks.length; i += 1) {
@@ -152,14 +151,13 @@ export default function App() {
         });
 
         const data = await transcribeAudioChunk(chunk.file, {
-          language,
+          language: "en",
           whisperModel,
           llmModel,
         });
 
         if (data.transcript) mergedTexts.push(data.transcript.trim());
         totalTime += Number(data.processing_time_sec || 0);
-        if (i === 0 && data.language) detectedLang = data.language;
         if (data.mode === "hybrid-bilstm-whisper") finalMode = data.mode;
 
         if (Array.isArray(data.segments)) {
@@ -317,8 +315,6 @@ export default function App() {
 
           <AudioInputCard
             file={file}
-            language={language}
-            onLanguageChange={setLanguage}
             onFileSelect={(f) => {
               setFile(f);
               setTranscribeError("");

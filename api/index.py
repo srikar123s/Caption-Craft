@@ -497,14 +497,14 @@ async def transcribe(
         )
 
     started = time.perf_counter()
-    lang_param = language.strip().lower()
+    # Caption Craft models (BiLSTM + Whisper hybrid) are English-only.
+    lang_param = "en"
     whisper_kwargs: Dict[str, Any] = {
         "file": (filename, audio_bytes),
         "model": chosen_whisper,
+        "language": lang_param,
         "response_format": "verbose_json",
     }
-    if lang_param and lang_param != "auto":
-        whisper_kwargs["language"] = lang_param
 
     try:
         whisper_resp = client.audio.transcriptions.create(**whisper_kwargs)
