@@ -1,0 +1,8 @@
+{
+  "css.lint.unknownAtRules": "ignore",
+  "python.analysis.exclude": [
+    "legacy/**",
+    "node_modules/**",
+    "dist/**"
+  ]
+}

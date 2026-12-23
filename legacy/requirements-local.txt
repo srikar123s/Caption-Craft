@@ -1,0 +1,17 @@
+# Full local ML dependencies for legacy_ui.py + app.py (PyTorch BiLSTM + Whisper + Chroma RAG)
+streamlit
+torch
+torchaudio
+soundfile
+numpy
+faster-whisper
+groq
+langchain
+langchain-chroma
+langchain-huggingface
+langchain-text-splitters
+chromadb
+sentence-transformers
+fastapi
+uvicorn
+python-multipart

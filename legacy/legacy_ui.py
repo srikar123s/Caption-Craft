@@ -1,12 +1,10 @@
 import streamlit as st
+import html
 import io
 import time
-import os
 import json
 import re
 import hashlib
-import tempfile
-import importlib
 import textwrap
 from pathlib import Path
 
@@ -21,17 +19,6 @@ def _ensure_audio_runtime():
     import torchaudio
     from faster_whisper import WhisperModel
     return torch, torchaudio, WhisperModel
-
-
-def _load_module(module_name, package_name=None):
-    try:
-        return importlib.import_module(module_name)
-    except ModuleNotFoundError as exc:
-        install_name = package_name or module_name
-        raise ModuleNotFoundError(
-            f"{module_name} is missing. Install it in the venv with: "
-            f"pip install {install_name}"
-        ) from exc
 
 
 # =========================================================
@@ -51,14 +38,16 @@ st.set_page_config(
 
 @st.cache_resource
 def load_whisper():
-    import torch
-    from faster_whisper import WhisperModel
+    torch, _, WhisperModel = _ensure_audio_runtime()
 
-    model_path = Path(__file__).resolve().parent / "whisper-tiny.en"
+    here = Path(__file__).resolve().parent
+    model_path = here / "whisper-tiny.en"
+    if not model_path.exists():
+        model_path = here.parent / "whisper-tiny.en"
 
     if not model_path.exists():
         raise FileNotFoundError(
-            f"Whisper model not found at: {model_path}"
+            f"Whisper model not found in {here} or {here.parent}"
         )
 
     if torch.cuda.is_available():
@@ -72,8 +61,6 @@ def load_whisper():
         f"Loading Whisper on {whisper_device} "
         f"with {compute_type}..."
     )
-
-    _, _, WhisperModel = _ensure_audio_runtime()
 
     model = WhisperModel(
         str(model_path),
@@ -229,16 +216,6 @@ Rules:
     # -----------------------------------------------------
 
     return whisper_transcript
-
-# =========================================================
-# TEXT NORMALIZATION
-# =========================================================
-
-def normalize_text(text):
-    text = text.lower().strip()
-    text = re.sub(r"[^\w\s]", "", text)
-    text = re.sub(r"\s+", " ", text)
-    return text
 
 # =========================================================
 # AI TRANSCRIPT INTELLIGENCE — STRUCTURED EXTRACTION
@@ -533,7 +510,7 @@ def render_ai_analysis(analysis):
     st.markdown(
         textwrap.dedent(f"""
         <div class="info-card">
-            {summary or '<span class="info-empty">No summary available.</span>'}
+            {html.escape(summary) if summary else '<span class="info-empty">No summary available.</span>'}
         </div>
         """),
         unsafe_allow_html=True
@@ -551,7 +528,7 @@ def render_ai_analysis(analysis):
     if key_points:
 
         key_text = "".join(
-            f"<li>{str(item)}</li>"
+            f"<li>{html.escape(str(item))}</li>"
             for item in key_points
         )
 
@@ -587,7 +564,7 @@ def render_ai_analysis(analysis):
 
         if people:
             people_html = "".join(
-                f"<li>{str(person)}</li>"
+                f"<li>{html.escape(str(person))}</li>"
                 for person in people
             )
         else:
@@ -613,7 +590,7 @@ def render_ai_analysis(analysis):
 
         if organizations:
             org_html = "".join(
-                f"<li>{str(org)}</li>"
+                f"<li>{html.escape(str(org))}</li>"
                 for org in organizations
             )
         else:
@@ -645,7 +622,7 @@ def render_ai_analysis(analysis):
 
         if dates:
             date_html = "".join(
-                f"<li>{str(date)}</li>"
+                f"<li>{html.escape(str(date))}</li>"
                 for date in dates
             )
         else:
@@ -671,7 +648,7 @@ def render_ai_analysis(analysis):
 
         if numbers:
             number_html = "".join(
-                f"<li>{str(number)}</li>"
+                f"<li>{html.escape(str(number))}</li>"
                 for number in numbers
             )
         else:
@@ -703,7 +680,7 @@ def render_ai_analysis(analysis):
     if decisions:
 
         decision_html = "".join(
-            f"<li>{str(decision)}</li>"
+            f"<li>{html.escape(str(decision))}</li>"
             for decision in decisions
         )
 
@@ -779,8 +756,8 @@ def render_ai_analysis(analysis):
             st.markdown(
                 textwrap.dedent(f"""
                 <div class="action-card">
-                    <div class="action-task">📌 {task}</div>
-                    <div class="action-meta">{meta_html}</div>
+                    <div class="action-task">📌 {html.escape(task)}</div>
+                    <div class="action-meta">{html.escape(meta_html)}</div>
                 </div>
                 """),
                 unsafe_allow_html=True
@@ -1574,17 +1551,7 @@ if transcribe_clicked:
         import torch
         import torchaudio
 
-        try:
-            from app import predict, device
-        except ModuleNotFoundError as exc:
-            if exc.name == "fastapi":
-                st.error(
-                    "FastAPI is missing in this deployment. "
-                    "Add fastapi, uvicorn, and python-multipart to requirements.txt "
-                    "and redeploy."
-                )
-                st.stop()
-            raise
+        from model_service import predict, device
 
         # =================================================
         # READ AUDIO
@@ -1800,10 +1767,18 @@ if transcribe_clicked:
             )
 
 
-            # Clear previous AI analysis
+            # Clear previous AI analysis and RAG state
 
             st.session_state.pop(
                 "ai_analysis",
+                None
+            )
+            st.session_state.pop(
+                "rag_result",
+                None
+            )
+            st.session_state.pop(
+                "rag_question",
                 None
             )
 
@@ -2074,7 +2049,7 @@ if "final_transcript" in st.session_state:
 
         st.html(f"""
 <div class="info-card">
-    {rag_result.get("answer", "No answer available.")}
+    {html.escape(str(rag_result.get("answer", "No answer available.")))}
 </div>
 """)
 

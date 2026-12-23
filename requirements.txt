@@ -1,16 +1,7 @@
-streamlit
-torch
-torchaudio
-soundfile
-numpy
-faster-whisper
-groq
-langchain
-langchain-chroma
-langchain-huggingface
-langchain-text-splitters
-chromadb
-sentence-transformers
-fastapi
-uvicorn
-python-multipart
+# Lightweight dependencies for Vercel Serverless deployment (api/index.py)
+# For full local PyTorch BiLSTM + Whisper + Streamlit + ChromaDB setup, use:
+#     pip install -r requirements-local.txt
+fastapi>=0.115.0
+groq>=0.13.0
+httpx>=0.27.0
+python-multipart>=0.0.12

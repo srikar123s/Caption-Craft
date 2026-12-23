@@ -1,5 +1,16 @@
-/nlpre[1]ghj.pptx
-/__pycache__
-.streamlit/secrets.toml
+# Dependencies
+node_modules
+dist
 /.venv
 /venv
+/__pycache__
+*.pyc
+
+# Secrets & Environment
+.streamlit/secrets.toml
+.env
+.env.local
+.vercel
+
+# Local artifacts
+/nlpre[1]ghj.pptx

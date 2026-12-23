@@ -1,0 +1,15 @@
+# Exclude local ML artifacts, legacy stack, environments, and docs from Vercel bundles
+node_modules
+venv
+.venv
+__pycache__
+*.pyc
+.git
+.streamlit
+legacy
+whisper-tiny.en
+1nfine_tuned_model.pth
+*.wav
+*.pptx
+PROJECT_DOCUMENTATION.md
+VERCEL_DEPLOYMENT.md
