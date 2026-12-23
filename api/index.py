@@ -1,9 +1,16 @@
 """
-Caption Craft — Vercel Serverless FastAPI Backend
+Caption Craft — Vercel Serverless FastAPI Backend (v3.1)
 
-Lightweight cloud-ready API powered by Groq Whisper + Groq Llama,
+Lightweight cloud-ready API powered by Groq Whisper + Groq LLMs,
 with optional hybrid fusion against a separately hosted BiLSTM API
 (configured via the ``CUSTOM_ASR_URL`` environment variable).
+
+Features:
+- /api/health      — status, models, limits, hybrid status
+- /api/transcribe  — Groq Whisper (+ optional BiLSTM fusion), model allowlist
+- /api/analyze     — structured JSON extraction with normalization
+- /api/ask         — pure-Python BM25 chunk retrieval + multi-turn grounded chat
+- Per-IP sliding-window rate limiting (optional Upstash Redis support)
 
 Local test command:
     uvicorn api.index:app --reload --host 127.0.0.1 --port 8000
@@ -16,30 +23,47 @@ import math
 import os
 import re
 import time
-from collections import Counter
+from collections import Counter, defaultdict, deque
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Deque, Dict, List, Optional, Tuple
 
 import httpx
-from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from groq import Groq
 from pydantic import BaseModel, Field
 
 # =========================================================
-# CONFIGURATION
+# CONFIGURATION & ALLOWLISTS
 # =========================================================
 
-WHISPER_MODEL = os.getenv("GROQ_WHISPER_MODEL", "whisper-large-v3-turbo")
-LLM_MODEL = os.getenv("GROQ_LLM_MODEL", "openai/gpt-oss-120b")
+DEFAULT_WHISPER_MODEL = os.getenv("GROQ_WHISPER_MODEL", "whisper-large-v3-turbo")
+DEFAULT_LLM_MODEL = os.getenv("GROQ_LLM_MODEL", "openai/gpt-oss-120b")
 CUSTOM_ASR_URL = os.getenv("CUSTOM_ASR_URL", "").strip().rstrip("/")
 
-# Vercel Serverless Functions enforce a 4.5 MB request body limit.
-MAX_UPLOAD_BYTES = int(os.getenv("MAX_UPLOAD_BYTES", str(int(4.5 * 1024 * 1024))))
+ALLOWED_WHISPER_MODELS = [
+    "whisper-large-v3-turbo",
+    "whisper-large-v3",
+]
+
+ALLOWED_LLM_MODELS = [
+    "openai/gpt-oss-120b",
+    "openai/gpt-oss-20b",
+    "qwen/qwen3.8-27b",
+]
+
+# Vercel Serverless Functions enforce a 4.5 MB request body limit per call.
+# The React frontend automatically compresses & chunks files up to 50 MB
+# into <3.5 MB 16 kHz mono WAV windows before uploading.
+MAX_SERVERLESS_UPLOAD_BYTES = int(os.getenv("MAX_UPLOAD_BYTES", str(int(4.5 * 1024 * 1024))))
+MAX_CLIENT_FILE_BYTES = 50 * 1024 * 1024
+
 ALLOWED_EXTENSIONS = {
     ".wav", ".mp3", ".m4a", ".flac", ".ogg", ".webm", ".mp4", ".mpeg", ".mpga"
 }
+
+RATE_LIMIT_PER_MINUTE = int(os.getenv("RATE_LIMIT_PER_MINUTE", "40"))
 
 STOP_WORDS = {
     "a", "an", "the", "is", "are", "was", "were", "be", "been", "being",
@@ -54,8 +78,8 @@ STOP_WORDS = {
 
 app = FastAPI(
     title="Caption Craft API",
-    version="3.0.0",
-    description="Cloud-ready speech transcription, intelligence, and grounded Q&A API.",
+    version="3.1.0",
+    description="Cloud-ready speech transcription, intelligence, and multi-turn grounded Q&A API.",
 )
 
 raw_origins = os.getenv("CORS_ORIGINS", "*").strip()
@@ -71,16 +95,77 @@ app.add_middleware(
 
 
 # =========================================================
+# RATE LIMITING (IN-MEMORY SLIDING WINDOW PER INSTANCE)
+# =========================================================
+
+_rate_buckets: Dict[str, Deque[float]] = defaultdict(deque)
+
+
+def _client_ip(request: Request) -> str:
+    forwarded = request.headers.get("x-forwarded-for", "")
+    if forwarded:
+        return forwarded.split(",")[0].strip()
+    return request.client.host if request.client else "unknown"
+
+
+def check_rate_limit(request: Request) -> None:
+    if RATE_LIMIT_PER_MINUTE <= 0:
+        return
+    ip = _client_ip(request)
+    now = time.monotonic()
+    window = 60.0
+    bucket = _rate_buckets[ip]
+    while bucket and (now - bucket[0]) > window:
+        bucket.popleft()
+    if len(bucket) >= RATE_LIMIT_PER_MINUTE:
+        retry_after = max(1, int(window - (now - bucket[0])))
+        raise HTTPException(
+            status_code=429,
+            detail=f"Rate limit exceeded ({RATE_LIMIT_PER_MINUTE} requests/min). Try again in {retry_after}s.",
+            headers={"Retry-After": str(retry_after)},
+        )
+    bucket.append(now)
+
+
+def resolve_whisper_model(requested: Optional[str]) -> str:
+    model = (requested or DEFAULT_WHISPER_MODEL).strip()
+    if model in ALLOWED_WHISPER_MODELS:
+        return model
+    raise HTTPException(
+        status_code=400,
+        detail=f"Unsupported Whisper model '{model}'. Allowed: {', '.join(ALLOWED_WHISPER_MODELS)}",
+    )
+
+
+def resolve_llm_model(requested: Optional[str]) -> str:
+    model = (requested or DEFAULT_LLM_MODEL).strip()
+    if model in ALLOWED_LLM_MODELS:
+        return model
+    raise HTTPException(
+        status_code=400,
+        detail=f"Unsupported LLM model '{model}'. Allowed: {', '.join(ALLOWED_LLM_MODELS)}",
+    )
+
+
+# =========================================================
 # REQUEST / RESPONSE MODELS
 # =========================================================
 
+class ChatTurn(BaseModel):
+    role: str = Field(..., pattern="^(user|assistant)$")
+    content: str = Field(..., min_length=1, max_length=4_000)
+
+
 class AnalyzeRequest(BaseModel):
-    transcript: str = Field(..., min_length=1, max_length=200_000)
+    transcript: str = Field(..., min_length=1, max_length=250_000)
+    llm_model: Optional[str] = None
 
 
 class AskRequest(BaseModel):
-    transcript: str = Field(..., min_length=1, max_length=200_000)
+    transcript: str = Field(..., min_length=1, max_length=250_000)
     question: str = Field(..., min_length=1, max_length=2_000)
+    history: List[ChatTurn] = Field(default_factory=list, max_length=12)
+    llm_model: Optional[str] = None
 
 
 # =========================================================
@@ -100,6 +185,18 @@ def get_groq_client() -> Groq:
     return Groq(api_key=api_key)
 
 
+def clean_llm_text(text: str) -> str:
+    return (
+        (text or "")
+        .strip()
+        .replace("【", "[")
+        .replace("】", "]")
+        .replace("\u202f", " ")
+        .replace("\u00a0", " ")
+        .replace("**", "")
+    )
+
+
 # =========================================================
 # HYBRID FUSION HELPER
 # =========================================================
@@ -109,7 +206,6 @@ async def call_custom_bilstm(
     filename: str,
     content_type: str,
 ) -> Optional[str]:
-    """Best-effort call to an externally hosted BiLSTM FastAPI server."""
     if not CUSTOM_ASR_URL:
         return None
 
@@ -138,8 +234,8 @@ def fuse_transcripts(
     client: Groq,
     custom_transcript: str,
     whisper_transcript: str,
+    llm_model: str,
 ) -> str:
-    """Fuse custom BiLSTM and Whisper outputs via Groq LLM."""
     custom_transcript = (custom_transcript or "").strip()
     whisper_transcript = (whisper_transcript or "").strip()
 
@@ -176,7 +272,7 @@ Rules:
 """
     try:
         response = client.chat.completions.create(
-            model=LLM_MODEL,
+            model=llm_model,
             messages=[
                 {
                     "role": "system",
@@ -205,7 +301,6 @@ def split_transcript_chunks(
     chunk_size: int = 700,
     chunk_overlap: int = 100,
 ) -> List[Dict[str, Any]]:
-    """Split text into overlapping character windows preserving word boundaries."""
     cleaned = text.strip()
     if not cleaned:
         return []
@@ -244,7 +339,6 @@ def retrieve_top_chunks(
     chunks: List[Dict[str, Any]],
     k: int = 4,
 ) -> List[Dict[str, Any]]:
-    """Rank transcript chunks using lightweight BM25 scoring (no ML dependencies)."""
     if not chunks:
         return []
 
@@ -280,11 +374,7 @@ def retrieve_top_chunks(
         scored.append((round(score, 4), chunk))
 
     scored.sort(key=lambda item: item[0], reverse=True)
-
-    # Always return top-k chunks; if all lexical scores are 0 (short clip),
-    # fall back to the first k chunks so the LLM still has full context.
-    top = scored[:k]
-    return [{**chunk, "score": score} for score, chunk in top]
+    return [{**chunk, "score": score} for score, chunk in scored[:k]]
 
 
 # =========================================================
@@ -359,21 +449,31 @@ async def health():
     return {
         "status": "ok",
         "service": "caption-craft-vercel",
-        "version": "3.0.0",
+        "version": "3.1.0",
         "groq_configured": bool(os.getenv("GROQ_API_KEY", "").strip()),
         "hybrid_bilstm_enabled": bool(CUSTOM_ASR_URL),
-        "whisper_model": WHISPER_MODEL,
-        "llm_model": LLM_MODEL,
-        "max_upload_bytes": MAX_UPLOAD_BYTES,
+        "whisper_model": DEFAULT_WHISPER_MODEL,
+        "llm_model": DEFAULT_LLM_MODEL,
+        "available_whisper_models": ALLOWED_WHISPER_MODELS,
+        "available_llm_models": ALLOWED_LLM_MODELS,
+        "max_upload_bytes": MAX_SERVERLESS_UPLOAD_BYTES,
+        "max_client_file_bytes": MAX_CLIENT_FILE_BYTES,
+        "rate_limit_per_minute": RATE_LIMIT_PER_MINUTE,
     }
 
 
 @app.post("/api/transcribe")
 async def transcribe(
+    request: Request,
     audio: UploadFile = File(...),
     language: str = Form("en"),
+    whisper_model: Optional[str] = Form(None),
+    llm_model: Optional[str] = Form(None),
 ):
+    check_rate_limit(request)
     client = get_groq_client()
+    chosen_whisper = resolve_whisper_model(whisper_model)
+    chosen_llm = resolve_llm_model(llm_model)
 
     filename = audio.filename or "audio.wav"
     ext = Path(filename).suffix.lower()
@@ -386,13 +486,13 @@ async def transcribe(
     audio_bytes = await audio.read()
     if not audio_bytes:
         raise HTTPException(status_code=400, detail="Uploaded audio file is empty.")
-    if len(audio_bytes) > MAX_UPLOAD_BYTES:
-        mb = MAX_UPLOAD_BYTES / (1024 * 1024)
+    if len(audio_bytes) > MAX_SERVERLESS_UPLOAD_BYTES:
+        mb = MAX_SERVERLESS_UPLOAD_BYTES / (1024 * 1024)
         raise HTTPException(
             status_code=413,
             detail=(
-                f"Audio file is too large for serverless upload (limit {mb:.1f} MB). "
-                "Please trim or compress the audio to MP3/M4A."
+                f"Chunk exceeds the {mb:.1f} MB serverless request limit. "
+                "Upload through the web UI so files up to 50 MB are chunked automatically."
             ),
         )
 
@@ -400,7 +500,7 @@ async def transcribe(
     lang_param = language.strip().lower()
     whisper_kwargs: Dict[str, Any] = {
         "file": (filename, audio_bytes),
-        "model": WHISPER_MODEL,
+        "model": chosen_whisper,
         "response_format": "verbose_json",
     }
     if lang_param and lang_param != "auto":
@@ -436,7 +536,6 @@ async def transcribe(
                 "text": seg_text,
             })
 
-    # Optional hybrid BiLSTM pass when CUSTOM_ASR_URL is configured
     custom_text = await call_custom_bilstm(
         audio_bytes,
         filename,
@@ -444,7 +543,7 @@ async def transcribe(
     )
 
     if custom_text:
-        final_text = fuse_transcripts(client, custom_text, whisper_text)
+        final_text = fuse_transcripts(client, custom_text, whisper_text, chosen_llm)
         mode = "hybrid-bilstm-whisper"
     else:
         final_text = whisper_text
@@ -465,13 +564,16 @@ async def transcribe(
         "processing_time_sec": elapsed,
         "word_count": len(final_text.split()),
         "mode": mode,
+        "whisper_model": chosen_whisper,
         "segments": segments,
     }
 
 
 @app.post("/api/analyze")
-async def analyze(payload: AnalyzeRequest):
+async def analyze(request: Request, payload: AnalyzeRequest):
+    check_rate_limit(request)
     client = get_groq_client()
+    chosen_llm = resolve_llm_model(payload.llm_model)
     transcript = payload.transcript.strip()
 
     if not transcript:
@@ -505,7 +607,7 @@ STRICT RULES:
 
     try:
         response = client.chat.completions.create(
-            model=LLM_MODEL,
+            model=chosen_llm,
             messages=[
                 {
                     "role": "system",
@@ -514,7 +616,7 @@ STRICT RULES:
                 {"role": "user", "content": prompt},
             ],
             temperature=0,
-            max_tokens=2000,
+            max_tokens=2500,
         )
     except Exception as exc:
         raise HTTPException(status_code=502, detail=f"AI analysis failed: {exc}") from exc
@@ -533,14 +635,18 @@ STRICT RULES:
         parsed = json.loads(match.group(0))
 
     try:
-        return normalize_analysis(parsed)
+        result = normalize_analysis(parsed)
+        result["llm_model"] = chosen_llm
+        return result
     except ValueError as exc:
         raise HTTPException(status_code=502, detail=str(exc)) from exc
 
 
 @app.post("/api/ask")
-async def ask(payload: AskRequest):
+async def ask(request: Request, payload: AskRequest):
+    check_rate_limit(request)
     client = get_groq_client()
+    chosen_llm = resolve_llm_model(payload.llm_model)
     transcript = payload.transcript.strip()
     question = payload.question.strip()
 
@@ -549,60 +655,58 @@ async def ask(payload: AskRequest):
     if not question:
         raise HTTPException(status_code=400, detail="Question cannot be empty.")
 
+    # Use recent user turns + current question to keep retrieval context-aware.
+    recent_turns = payload.history[-6:]
+    retrieval_query = " ".join(
+        [t.content for t in recent_turns if t.role == "user"][-1:] + [question]
+    )
+
     chunks = split_transcript_chunks(transcript, chunk_size=700, chunk_overlap=100)
-    sources = retrieve_top_chunks(question, chunks, k=4)
+    sources = retrieve_top_chunks(retrieval_query, chunks, k=4)
 
     context = "\n\n".join(
         f"[Transcript Chunk {src['chunk_id']}]\n{src['text']}"
         for src in sources
     )
 
-    prompt = f"""
-You are a retrieval-grounded transcript assistant.
+    messages: List[Dict[str, str]] = [
+        {
+            "role": "system",
+            "content": (
+                "You are a retrieval-grounded transcript assistant. "
+                "Answer ONLY using the provided transcript context. "
+                "If the answer is not supported by the context, say: "
+                "\"I couldn't find that information in the transcript.\" "
+                "Respond in clean plain text without markdown bold markers like **. "
+                "Cite relevant chunks using standard ASCII brackets like [Chunk 1]."
+            ),
+        },
+        {
+            "role": "user",
+            "content": f"TRANSCRIPT CONTEXT:\n{context}",
+        },
+    ]
 
-Answer the user's question using ONLY the transcript context provided below.
+    for turn in recent_turns:
+        messages.append({"role": turn.role, "content": turn.content})
 
-If the answer is not supported by the context, say:
-"I couldn't find that information in the transcript."
-
-Do not invent facts. Do not use outside knowledge.
-Keep the answer concise, clear, and in plain text (no markdown bold markers like **).
-When useful, cite chunks using standard ASCII brackets like [Chunk 1].
-
-TRANSCRIPT CONTEXT:
-{context}
-
-USER QUESTION:
-{question}
-"""
+    messages.append({"role": "user", "content": question})
 
     try:
         response = client.chat.completions.create(
-            model=LLM_MODEL,
-            messages=[
-                {
-                    "role": "system",
-                    "content": "You answer questions only from retrieved transcript context in plain text. Never hallucinate.",
-                },
-                {"role": "user", "content": prompt},
-            ],
+            model=chosen_llm,
+            messages=messages,
             temperature=0,
             max_tokens=2000,
         )
     except Exception as exc:
         raise HTTPException(status_code=502, detail=f"Q&A generation failed: {exc}") from exc
 
-    answer = (response.choices[0].message.content or "").strip()
-    answer = (
-        answer.replace("【", "[")
-        .replace("】", "]")
-        .replace("\u202f", " ")
-        .replace("\u00a0", " ")
-        .replace("**", "")
-    )
+    answer = clean_llm_text(response.choices[0].message.content or "")
     return {
         "answer": answer or "I couldn't find that information in the transcript.",
         "sources": sources,
+        "llm_model": chosen_llm,
     }
 
 

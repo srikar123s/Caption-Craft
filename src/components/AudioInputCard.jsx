@@ -1,15 +1,15 @@
 import { useEffect, useRef, useState } from "react";
-import { AlertCircle, Loader2, Mic, Square, Upload } from "lucide-react";
+import { AlertCircle, Loader2, Mic, Radio, Square, Upload } from "lucide-react";
 import { MAX_UPLOAD_BYTES, formatBytes, formatShortTime } from "../utils/formatters";
 
 const LANGUAGES = [
-  { code: "en", label: "English (en)" },
-  { code: "auto", label: "Auto-detect" },
-  { code: "hi", label: "Hindi (hi)" },
-  { code: "te", label: "Telugu (te)" },
-  { code: "ta", label: "Tamil (ta)" },
-  { code: "es", label: "Spanish (es)" },
-  { code: "fr", label: "French (fr)" },
+  { code: "en", label: "English (en)", bcp47: "en-IN" },
+  { code: "auto", label: "Auto-detect", bcp47: "en-US" },
+  { code: "hi", label: "Hindi (hi)", bcp47: "hi-IN" },
+  { code: "te", label: "Telugu (te)", bcp47: "te-IN" },
+  { code: "ta", label: "Tamil (ta)", bcp47: "ta-IN" },
+  { code: "es", label: "Spanish (es)", bcp47: "es-ES" },
+  { code: "fr", label: "French (fr)", bcp47: "fr-FR" },
 ];
 
 export default function AudioInputCard({
@@ -19,16 +19,22 @@ export default function AudioInputCard({
   onFileSelect,
   onTranscribe,
   transcribing,
+  progress,
   error,
+  audioRef,
+  onAudioTimeUpdate,
 }) {
   const inputRef = useRef(null);
   const recorderRef = useRef(null);
+  const recognitionRef = useRef(null);
   const chunksRef = useRef([]);
   const timerRef = useRef(null);
 
   const [dragOver, setDragOver] = useState(false);
   const [recording, setRecording] = useState(false);
   const [recordSeconds, setRecordSeconds] = useState(0);
+  const [liveCaptionsEnabled, setLiveCaptionsEnabled] = useState(true);
+  const [liveCaptionText, setLiveCaptionText] = useState("");
   const [localError, setLocalError] = useState("");
   const [previewUrl, setPreviewUrl] = useState("");
 
@@ -48,6 +54,13 @@ export default function AudioInputCard({
       if (recorderRef.current?.state === "recording") {
         recorderRef.current.stop();
       }
+      if (recognitionRef.current) {
+        try {
+          recognitionRef.current.stop();
+        } catch {
+          // ignore
+        }
+      }
     };
   }, []);
 
@@ -56,17 +69,64 @@ export default function AudioInputCard({
     if (!candidate) return;
     if (candidate.size > MAX_UPLOAD_BYTES) {
       setLocalError(
-        `File is ${formatBytes(candidate.size)}. Vercel Serverless uploads are limited to 4.5 MB — please trim or compress to MP3/M4A.`
+        `File is ${formatBytes(candidate.size)}. Maximum supported upload size is 50 MB.`
       );
       return;
     }
     onFileSelect(candidate);
   }
 
+  function startLiveRecognition() {
+    const SpeechRec =
+      window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRec || !liveCaptionsEnabled) return;
+
+    try {
+      const rec = new SpeechRec();
+      rec.continuous = true;
+      rec.interimResults = true;
+      const langMeta = LANGUAGES.find((l) => l.code === language);
+      rec.lang = langMeta?.bcp47 || "en-US";
+
+      let finalText = "";
+      rec.onresult = (event) => {
+        let interim = "";
+        for (let i = event.resultIndex; i < event.results.length; i += 1) {
+          const piece = event.results[i][0]?.transcript || "";
+          if (event.results[i].isFinal) {
+            finalText += `${piece} `;
+          } else {
+            interim += piece;
+          }
+        }
+        setLiveCaptionText(`${finalText}${interim}`.trim());
+      };
+      rec.onerror = () => {
+        // Non-fatal: final Whisper transcription still runs on stop.
+      };
+      rec.start();
+      recognitionRef.current = rec;
+    } catch {
+      recognitionRef.current = null;
+    }
+  }
+
+  function stopLiveRecognition() {
+    if (recognitionRef.current) {
+      try {
+        recognitionRef.current.stop();
+      } catch {
+        // ignore
+      }
+      recognitionRef.current = null;
+    }
+  }
+
   async function toggleRecording() {
     setLocalError("");
 
     if (recording && recorderRef.current) {
+      stopLiveRecognition();
       recorderRef.current.stop();
       return;
     }
@@ -79,6 +139,8 @@ export default function AudioInputCard({
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       chunksRef.current = [];
+      setLiveCaptionText("");
+
       const recorder = new MediaRecorder(stream);
       recorderRef.current = recorder;
 
@@ -89,6 +151,7 @@ export default function AudioInputCard({
       recorder.onstop = () => {
         stream.getTracks().forEach((track) => track.stop());
         if (timerRef.current) clearInterval(timerRef.current);
+        stopLiveRecognition();
         setRecording(false);
         setRecordSeconds(0);
 
@@ -106,6 +169,7 @@ export default function AudioInputCard({
       };
 
       recorder.start();
+      startLiveRecognition();
       const startedAt = Date.now();
       setRecording(true);
       setRecordSeconds(0);
@@ -118,6 +182,9 @@ export default function AudioInputCard({
   }
 
   const activeError = localError || error;
+  const speechSupported =
+    typeof window !== "undefined" &&
+    Boolean(window.SpeechRecognition || window.webkitSpeechRecognition);
 
   return (
     <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
@@ -127,7 +194,11 @@ export default function AudioInputCard({
             1. Upload or Record Audio
           </h2>
           <p className="mt-0.5 text-sm text-slate-500 dark:text-slate-400">
-            WAV, MP3, M4A, FLAC, OGG, or WebM · up to 4.5 MB on Vercel Serverless.
+            WAV, MP3, M4A, FLAC, OGG, or WebM · supports up to{" "}
+            <strong className="font-medium text-slate-700 dark:text-slate-200">
+              50 MB
+            </strong>{" "}
+            (files &gt;4 MB are auto-chunked in your browser).
           </p>
         </div>
 
@@ -194,7 +265,7 @@ export default function AudioInputCard({
           <span className="text-blue-600 underline dark:text-blue-400">browse</span>
         </p>
         <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-          16 kHz WAV / MP3 / M4A recommended
+          Up to 50 MB · auto-resampled to 16 kHz mono WAV when chunked
         </p>
       </div>
 
@@ -212,8 +283,22 @@ export default function AudioInputCard({
           {recording ? "Stop Recording" : "Record Mic"}
         </button>
 
+        {speechSupported && (
+          <label className="inline-flex cursor-pointer items-center gap-1.5 text-xs text-slate-600 dark:text-slate-400">
+            <input
+              type="checkbox"
+              checked={liveCaptionsEnabled}
+              onChange={(e) => setLiveCaptionsEnabled(e.target.checked)}
+              disabled={recording}
+              className="rounded border-slate-300 accent-blue-600"
+            />
+            Live preview captions
+          </label>
+        )}
+
         {recording && (
-          <span className="font-mono text-sm font-medium text-rose-600 dark:text-rose-400">
+          <span className="inline-flex items-center gap-1.5 font-mono text-sm font-medium text-rose-600 dark:text-rose-400">
+            <Radio className="h-3.5 w-3.5 animate-pulse" />
             {formatShortTime(recordSeconds)}
           </span>
         )}
@@ -225,9 +310,31 @@ export default function AudioInputCard({
           className="inline-flex flex-1 items-center justify-center gap-2 rounded-lg bg-slate-900 px-5 py-2 text-sm font-medium text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-blue-600 dark:hover:bg-blue-500"
         >
           {transcribing && <Loader2 className="h-4 w-4 animate-spin" />}
-          {transcribing ? "Transcribing..." : "Transcribe Audio"}
+          {transcribing ? progress?.label || "Transcribing..." : "Transcribe Audio"}
         </button>
       </div>
+
+      {transcribing && progress && (
+        <div className="mt-3">
+          <div className="h-2 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
+            <div
+              className="h-full rounded-full bg-blue-600 transition-all duration-300 dark:bg-blue-500"
+              style={{ width: `${Math.max(5, Math.min(100, progress.percent || 10))}%` }}
+            />
+          </div>
+        </div>
+      )}
+
+      {recording && liveCaptionsEnabled && (
+        <div className="mt-4 rounded-xl border border-blue-200 bg-blue-50/70 p-3 text-sm dark:border-blue-500/30 dark:bg-blue-500/10">
+          <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-blue-700 dark:text-blue-300">
+            Live Caption Preview
+          </p>
+          <p className="text-slate-800 dark:text-slate-100">
+            {liveCaptionText || "Listening... start speaking."}
+          </p>
+        </div>
+      )}
 
       {file && previewUrl && (
         <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-950">
@@ -237,9 +344,17 @@ export default function AudioInputCard({
             </span>
             <span className="shrink-0 text-slate-500 dark:text-slate-400">
               {formatBytes(file.size)}
+              {file.size > 4 * 1024 * 1024 ? " · will auto-chunk" : ""}
             </span>
           </div>
-          <audio src={previewUrl} controls preload="metadata" className="h-9 w-full" />
+          <audio
+            ref={audioRef}
+            src={previewUrl}
+            controls
+            preload="metadata"
+            onTimeUpdate={(e) => onAudioTimeUpdate?.(e.currentTarget.currentTime)}
+            className="h-9 w-full"
+          />
         </div>
       )}
 

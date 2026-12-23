@@ -1,4 +1,5 @@
-import { AlertCircle, Loader2, Sparkles } from "lucide-react";
+import { AlertCircle, Download, Loader2, Sparkles } from "lucide-react";
+import { buildAnalysisMarkdown, downloadTextFile } from "../utils/formatters";
 
 function ListBlock({ title, items, emptyText }) {
   return (
@@ -20,6 +21,7 @@ function ListBlock({ title, items, emptyText }) {
 }
 
 export default function AnalysisCard({
+  transcript,
   analysis,
   analyzing,
   error,
@@ -41,19 +43,54 @@ export default function AnalysisCard({
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={onAnalyze}
-          disabled={analyzing}
-          className="inline-flex items-center gap-2 rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-blue-600 dark:hover:bg-blue-500"
-        >
-          {analyzing ? (
-            <Loader2 className="h-4 w-4 animate-spin" />
-          ) : (
-            <Sparkles className="h-4 w-4" />
+        <div className="flex flex-wrap items-center gap-2">
+          {analysis && (
+            <>
+              <button
+                type="button"
+                onClick={() =>
+                  downloadTextFile(
+                    "caption_craft_report.md",
+                    buildAnalysisMarkdown(analysis, transcript),
+                    "text/markdown;charset=utf-8"
+                  )
+                }
+                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+              >
+                <Download className="h-3.5 w-3.5" />
+                .md
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  downloadTextFile(
+                    "caption_craft_report.json",
+                    JSON.stringify(analysis, null, 2),
+                    "application/json;charset=utf-8"
+                  )
+                }
+                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+              >
+                <Download className="h-3.5 w-3.5" />
+                .json
+              </button>
+            </>
           )}
-          {analyzing ? "Analyzing..." : "Analyze Transcript"}
-        </button>
+
+          <button
+            type="button"
+            onClick={onAnalyze}
+            disabled={analyzing}
+            className="inline-flex items-center gap-2 rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-blue-600 dark:hover:bg-blue-500"
+          >
+            {analyzing ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <Sparkles className="h-4 w-4" />
+            )}
+            {analyzing ? "Analyzing..." : "Analyze Transcript"}
+          </button>
+        </div>
       </div>
 
       {error && (

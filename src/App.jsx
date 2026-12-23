@@ -1,15 +1,21 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Header from "./components/Header.jsx";
 import AudioInputCard from "./components/AudioInputCard.jsx";
 import TranscriptCard from "./components/TranscriptCard.jsx";
 import AnalysisCard from "./components/AnalysisCard.jsx";
 import AskTranscriptCard from "./components/AskTranscriptCard.jsx";
+import HistoryDrawer from "./components/HistoryDrawer.jsx";
+import BenchmarkModal from "./components/BenchmarkModal.jsx";
 import {
   analyzeTranscript,
   askTranscript,
   fetchHealth,
-  transcribeAudio,
+  transcribeAudioChunk,
 } from "./services/api.js";
+import { prepareAudioChunks } from "./utils/audioChunker.js";
+
+const HISTORY_KEY = "cc-history-v1";
+const MAX_HISTORY = 20;
 
 function getInitialTheme() {
   if (typeof window === "undefined") return "dark";
@@ -20,15 +26,37 @@ function getInitialTheme() {
     : "light";
 }
 
+function loadHistory() {
+  try {
+    const raw = window.localStorage.getItem(HISTORY_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
 export default function App() {
+  const audioRef = useRef(null);
+
   const [theme, setTheme] = useState(getInitialTheme);
   const [health, setHealth] = useState(null);
   const [healthLoading, setHealthLoading] = useState(true);
 
+  const [whisperModel, setWhisperModel] = useState("whisper-large-v3-turbo");
+  const [llmModel, setLlmModel] = useState("openai/gpt-oss-120b");
+
   const [file, setFile] = useState(null);
   const [language, setLanguage] = useState("en");
+  const [audioTime, setAudioTime] = useState(0);
+
+  const [activeId, setActiveId] = useState(null);
+  const [history, setHistory] = useState(loadHistory);
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [benchmarkOpen, setBenchmarkOpen] = useState(false);
 
   const [transcribing, setTranscribing] = useState(false);
+  const [progress, setProgress] = useState(null);
   const [transcribeError, setTranscribeError] = useState("");
   const [transcript, setTranscript] = useState("");
   const [transcriptMeta, setTranscriptMeta] = useState(null);
@@ -40,20 +68,34 @@ export default function App() {
 
   const [question, setQuestion] = useState("");
   const [asking, setAsking] = useState(false);
-  const [ragResult, setRagResult] = useState(null);
+  const [chatMessages, setChatMessages] = useState([]);
+  const [lastSources, setLastSources] = useState([]);
   const [ragError, setRagError] = useState("");
 
   useEffect(() => {
-    const root = document.documentElement;
-    root.classList.toggle("dark", theme === "dark");
+    document.documentElement.classList.toggle("dark", theme === "dark");
     window.localStorage.setItem("cc-theme", theme);
   }, [theme]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(
+        HISTORY_KEY,
+        JSON.stringify(history.slice(0, MAX_HISTORY))
+      );
+    } catch {
+      // Storage full or disabled
+    }
+  }, [history]);
 
   useEffect(() => {
     let active = true;
     fetchHealth()
       .then((data) => {
-        if (active) setHealth(data);
+        if (!active) return;
+        setHealth(data);
+        if (data.whisper_model) setWhisperModel(data.whisper_model);
+        if (data.llm_model) setLlmModel(data.llm_model);
       })
       .catch(() => {
         if (active) setHealth(null);
@@ -66,31 +108,110 @@ export default function App() {
     };
   }, []);
 
+  function updateActiveHistory(patch) {
+    if (!activeId) return;
+    setHistory((prev) =>
+      prev.map((item) => (item.id === activeId ? { ...item, ...patch } : item))
+    );
+  }
+
+  function handleSeekAudio(timeSec) {
+    const el = audioRef.current;
+    if (!el) return;
+    el.currentTime = Math.max(0, Number(timeSec) || 0);
+    el.play().catch(() => {});
+  }
+
   async function handleTranscribe() {
     if (!file) return;
     setTranscribeError("");
     setTranscribing(true);
+    setProgress({ label: "Preparing audio...", percent: 8 });
 
     try {
-      const data = await transcribeAudio(file, language);
-      setTranscript(data.transcript || "");
-      setTranscriptMeta({
-        language: data.language,
-        processing_time_sec: data.processing_time_sec,
-        mode: data.mode,
+      const chunks = await prepareAudioChunks(file, (statusText) => {
+        setProgress({ label: statusText, percent: 15 });
       });
-      setSegments(Array.isArray(data.segments) ? data.segments : []);
 
-      // Clear stale analysis and Q&A from previous audio
+      const mergedTexts = [];
+      const mergedSegments = [];
+      let totalTime = 0;
+      let detectedLang = language;
+      let finalMode = "groq-whisper";
+
+      for (let i = 0; i < chunks.length; i += 1) {
+        const chunk = chunks[i];
+        const basePct = 20 + Math.round((i / chunks.length) * 75);
+        setProgress({
+          label:
+            chunks.length > 1
+              ? `Transcribing chunk ${i + 1} / ${chunks.length}...`
+              : "Transcribing...",
+          percent: basePct,
+        });
+
+        const data = await transcribeAudioChunk(chunk.file, {
+          language,
+          whisperModel,
+          llmModel,
+        });
+
+        if (data.transcript) mergedTexts.push(data.transcript.trim());
+        totalTime += Number(data.processing_time_sec || 0);
+        if (i === 0 && data.language) detectedLang = data.language;
+        if (data.mode === "hybrid-bilstm-whisper") finalMode = data.mode;
+
+        if (Array.isArray(data.segments)) {
+          data.segments.forEach((seg) => {
+            mergedSegments.push({
+              start: Number((seg.start + chunk.offsetSec).toFixed(2)),
+              end: Number((seg.end + chunk.offsetSec).toFixed(2)),
+              text: seg.text,
+            });
+          });
+        }
+      }
+
+      const fullTranscript = mergedTexts.join(" ").trim();
+      const meta = {
+        language: detectedLang,
+        processing_time_sec: Number(totalTime.toFixed(2)),
+        mode: finalMode,
+        chunks_processed: chunks.length,
+      };
+
+      const newId = `${Date.now()}`;
+      setActiveId(newId);
+      setTranscript(fullTranscript);
+      setTranscriptMeta(meta);
+      setSegments(mergedSegments);
+
       setAnalysis(null);
       setAnalysisError("");
       setQuestion("");
-      setRagResult(null);
+      setChatMessages([]);
+      setLastSources([]);
       setRagError("");
+
+      setHistory((prev) => [
+        {
+          id: newId,
+          fileName: file.name,
+          createdAt: new Date().toISOString(),
+          transcript: fullTranscript,
+          meta,
+          segments: mergedSegments,
+          analysis: null,
+          chatMessages: [],
+        },
+        ...prev.slice(0, MAX_HISTORY - 1),
+      ]);
+      setProgress({ label: "Done!", percent: 100 });
     } catch (err) {
       setTranscribeError(err.message || "Transcription failed.");
     } finally {
       setTranscribing(false);
+      setProgress(null);
     }
   }
 
@@ -102,8 +223,9 @@ export default function App() {
     setAnalysisError("");
     setAnalyzing(true);
     try {
-      const data = await analyzeTranscript(transcript.trim());
+      const data = await analyzeTranscript(transcript.trim(), llmModel);
       setAnalysis(data);
+      updateActiveHistory({ analysis: data });
     } catch (err) {
       setAnalysisError(err.message || "AI analysis failed.");
     } finally {
@@ -121,16 +243,48 @@ export default function App() {
       setRagError("Please enter a question.");
       return;
     }
+
     setRagError("");
     setAsking(true);
+    const priorHistory = chatMessages.slice(-6).map((m) => ({
+      role: m.role,
+      content: m.content,
+    }));
+
     try {
-      const data = await askTranscript(transcript.trim(), trimmedQ);
-      setRagResult(data);
+      const data = await askTranscript(
+        transcript.trim(),
+        trimmedQ,
+        priorHistory,
+        llmModel
+      );
+      const nextMessages = [
+        ...chatMessages,
+        { role: "user", content: trimmedQ },
+        { role: "assistant", content: data.answer },
+      ];
+      setChatMessages(nextMessages);
+      setLastSources(Array.isArray(data.sources) ? data.sources : []);
+      setQuestion("");
+      updateActiveHistory({ chatMessages: nextMessages });
     } catch (err) {
       setRagError(err.message || "Q&A request failed.");
     } finally {
       setAsking(false);
     }
+  }
+
+  function handleSelectHistory(item) {
+    setActiveId(item.id);
+    setTranscript(item.transcript || "");
+    setTranscriptMeta(item.meta || null);
+    setSegments(Array.isArray(item.segments) ? item.segments : []);
+    setAnalysis(item.analysis || null);
+    setAnalysisError("");
+    setChatMessages(Array.isArray(item.chatMessages) ? item.chatMessages : []);
+    setLastSources([]);
+    setRagError("");
+    setQuestion("");
   }
 
   return (
@@ -141,6 +295,13 @@ export default function App() {
           healthLoading={healthLoading}
           theme={theme}
           onToggleTheme={() => setTheme((t) => (t === "dark" ? "light" : "dark"))}
+          whisperModel={whisperModel}
+          llmModel={llmModel}
+          onWhisperModelChange={setWhisperModel}
+          onLlmModelChange={setLlmModel}
+          historyCount={history.length}
+          onOpenHistory={() => setHistoryOpen(true)}
+          onOpenBenchmark={() => setBenchmarkOpen(true)}
         />
 
         <div className="mt-6 space-y-5">
@@ -154,19 +315,29 @@ export default function App() {
             }}
             onTranscribe={handleTranscribe}
             transcribing={transcribing}
+            progress={progress}
             error={transcribeError}
+            audioRef={audioRef}
+            onAudioTimeUpdate={setAudioTime}
           />
 
           {transcript && (
             <>
               <TranscriptCard
                 transcript={transcript}
-                onTranscriptChange={setTranscript}
+                onTranscriptChange={(nextText) => {
+                  setTranscript(nextText);
+                  updateActiveHistory({ transcript: nextText });
+                }}
                 meta={transcriptMeta}
                 segments={segments}
+                currentTime={audioTime}
+                onSeekAudio={handleSeekAudio}
+                canSeek={Boolean(file)}
               />
 
               <AnalysisCard
+                transcript={transcript}
                 analysis={analysis}
                 analyzing={analyzing}
                 error={analysisError}
@@ -177,8 +348,14 @@ export default function App() {
                 question={question}
                 onQuestionChange={setQuestion}
                 onAsk={handleAsk}
+                onClearChat={() => {
+                  setChatMessages([]);
+                  setLastSources([]);
+                  updateActiveHistory({ chatMessages: [] });
+                }}
                 asking={asking}
-                result={ragResult}
+                messages={chatMessages}
+                lastSources={lastSources}
                 error={ragError}
               />
             </>
@@ -186,9 +363,26 @@ export default function App() {
         </div>
 
         <footer className="mt-8 text-center text-xs text-slate-400 dark:text-slate-500">
-          Caption Craft · React + Vite + FastAPI · Deployable on Vercel Hobby
+          Caption Craft v3.1 · React + Vite + FastAPI · Deployable on Vercel Hobby
         </footer>
       </main>
+
+      <HistoryDrawer
+        open={historyOpen}
+        items={history}
+        onClose={() => setHistoryOpen(false)}
+        onSelect={handleSelectHistory}
+        onDelete={(id) =>
+          setHistory((prev) => prev.filter((item) => item.id !== id))
+        }
+        onClearAll={() => setHistory([])}
+      />
+
+      <BenchmarkModal
+        open={benchmarkOpen}
+        onClose={() => setBenchmarkOpen(false)}
+        currentTranscript={transcript}
+      />
     </div>
   );
 }
